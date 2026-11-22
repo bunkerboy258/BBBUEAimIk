@@ -113,8 +113,8 @@ struct BBBAIMIK_API FAnimNode_AimIK : public FAnimNode_SkeletalControlBase
     bool bEnableMinTargetDistanceGuard = true;
 
     /** 目标与瞄准源之间允许的最小距离 */
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "安全", meta = (ClampMin = "0.0", DisplayName = "最小目标距离"))
-    float MinTargetDistance = 30.0f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "安全", meta = (PinHiddenByDefault, ClampMin = "0.0", DisplayName = "最小目标距离"))
+    float MinTargetDistance = 120.0f;
 
     ////
 

@@ -193,7 +193,7 @@ PrivateDependencyModuleNames.AddRange(new string[]
 | 参数 | 默认值 | 说明 |
 |---|---:|---|
 | `bEnableMinTargetDistanceGuard` | `true` | 是否跳过距离过近的目标 |
-| `MinTargetDistance` | `30` | 允许求解的最小组件空间距离 |
+| `MinTargetDistance` | `120 cm` | 开始近距离瞄准保护的组件空间距离 |
 | `ClampWeight` | `0.1` | 对接近反方向的目标进行钳制的强度 |
 | `ClampSmoothing` | `2` | 钳制曲线的平滑次数 |
 
