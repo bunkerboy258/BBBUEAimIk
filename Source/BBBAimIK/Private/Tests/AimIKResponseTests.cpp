@@ -1,3 +1,4 @@
+#include "AimIKMinTargetDistance.h"
 #include "AimIKResponse.h"
 #include "AimIKSolver.h"
 
@@ -120,6 +121,29 @@ bool FAimIKResponseResetTest::RunTest(const FString& Parameters)
     Response.Reset();
     const FVector Reset = Response.Update(Changed, Target, 18.0f, 0.0f, 180.0f, 180.0f);
     TestTrue(TEXT("重启从当前源前向开始"), Reset.Equals(Changed.Forward, 1.e-8));
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAimIKMinTargetDistanceTest, "BBBAimIK.Safety.MinTargetDistance",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FAimIKMinTargetDistanceTest::RunTest(const FString& Parameters)
+{
+    constexpr float MinDistance = 120.0f;
+    const FVector Forward = FVector::ForwardVector;
+    const FVector FarDelta = FVector(200.0, 50.0, 0.0);
+    const FVector NearDelta = FVector(30.0, 40.0, 0.0);
+    const FVector FarResult = FAimIKMinTargetDistance::Apply(FarDelta, Forward, MinDistance);
+    const FVector NearResult = FAimIKMinTargetDistance::Apply(NearDelta, Forward, MinDistance);
+    const FVector ZeroResult = FAimIKMinTargetDistance::Apply(FVector::ZeroVector, Forward, MinDistance);
+    const FVector BoundaryResult = FAimIKMinTargetDistance::Apply(Forward * MinDistance, Forward, MinDistance);
+    TestTrue(TEXT("远处目标原样保留"), FarResult.Equals(FarDelta, 1.e-6));
+    TestTrue(TEXT("近处外推保持原方向"), NearResult.GetSafeNormal().Equals(NearDelta.GetSafeNormal(), 1.e-6));
+    TestTrue(TEXT("近处外推到最小距离"), FMath::IsNearlyEqual(NearResult.Size(), MinDistance, 1.e-4));
+    TestTrue(TEXT("边界距离方向与长度不变"), BoundaryResult.Equals(Forward * MinDistance, 1.e-6));
+    TestTrue(TEXT("零距离退回参考前向"), ZeroResult.Equals(Forward * MinDistance, 1.e-6));
+    TestTrue(TEXT("内外方向连续不收束前向"),
+        FVector::DotProduct(NearResult.GetSafeNormal(), NearDelta.GetSafeNormal()) > 0.999);
     return true;
 }
 

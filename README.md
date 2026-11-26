@@ -51,7 +51,7 @@ const FTransform AimTransformCS = AimSourceLocalTransform * AimSourceBoneTransfo
 
 `AimFollowSpeed` 控制世界空间追随方向靠近真实目标的速度.首次启用从当前输入姿势的朝向开始.在允许的水平和垂直偏角内 后续输入姿势的旋转变化不累积到追随方向;超过任一上限时 追随状态会移到对应边界 避免持续追赶过旧方向.每帧 CCD 仍从当前姿势求解.最大迭代次数只控制本帧求解精度 不代替跟随速度或角度上限.
 
-目标接近正后方时 水平限制沿用上一响应可确定的转向侧 避免目标跨过 180 度边界时突然反向.安全距离 方向响应 目标软钳制和角度限制统一使用求解前瞄准源参考系.参考前向来自 AimAxis 参考上向来自 AimUpAxis 正交化后共同定义左右与上下.组件变换只转换坐标 不再提供隐含参考轴.瞄准源侧倾时限制平面随之侧倾.
+目标接近正后方时 水平限制沿用上一响应可确定的转向侧 避免目标跨过 180 度边界时突然反向.最小目标距离只沿原瞄准方向外推求解点 不收束偏角也不改瞄准意图 零距离才退回参考前向.方向响应 目标软钳制和角度限制统一使用求解前瞄准源参考系.参考前向来自 AimAxis 参考上向来自 AimUpAxis 正交化后共同定义左右与上下.组件变换只转换坐标 不再提供隐含参考轴.瞄准源侧倾时限制平面随之侧倾.
 
 2026-10-30 源码重构: 新增 FAimIKReferenceFrame 和 AimUpAxis 移除目标响应及软钳制中的三维短弧路径.世界方向历史只在节点中保存一份 同次求解不根据输出姿势重建参考系.骨链旋转与可选极轴纠偏仍使用四元数.新增参考轴有效性 源与目标整体旋转 等时长响应 背后连续性 重置与求解器目标检查.UE5.8 Development Editor 构建通过 六项原生检查通过.项目 FAL 完成 480 帧静止与转向及 780 帧移动 蹲姿 俯仰 射击 换弹短回归 输入释放与时钟恢复均确认.最终画面由用户验收 低持枪左手不可达仍待后续处理.
 
@@ -66,6 +66,7 @@ BBBAimIK/
     │   ├── BBBAimIK.Build.cs
     │   ├── Public/
     │   │   ├── AimIKAngleLimit.h
+    │   │   ├── AimIKMinTargetDistance.h
     │   │   ├── AimIKReferenceFrame.h
     │   │   ├── AimIKResponse.h
     │   │   └── AnimNode_AimIK.h
@@ -90,6 +91,7 @@ BBBAimIK/
 - `AimIKSolver`:不依赖编辑器模块的组件空间 CCD 求解.
 - `AimIKBoneHierarchy`:集中处理瞄准源与链尖端之间的层级判断.
 - `AimIKAngleLimit`:响应和求解器共用的目标方向角度限制.
+- `AimIKMinTargetDistance`:过近目标沿原方向外推到最小距离.
 - `AimIKReferenceFrame`:从输入瞄准源建立正交参考系 集中处理坐标与角度转换.
 - `AnimGraphNode_AimIK`:节点菜单 显示信息和编译期配置警告.
 
@@ -192,8 +194,8 @@ PrivateDependencyModuleNames.AddRange(new string[]
 
 | 参数 | 默认值 | 说明 |
 |---|---:|---|
-| `bEnableMinTargetDistanceGuard` | `true` | 是否跳过距离过近的目标 |
-| `MinTargetDistance` | `120 cm` | 开始近距离瞄准保护的组件空间距离 |
+| `bEnableMinTargetDistanceGuard` | `true` | 是否对过近目标沿原方向外推 |
+| `MinTargetDistance` | `120 cm` | 瞄准源到求解目标的最小组件空间距离 |
 | `ClampWeight` | `0.1` | 对接近反方向的目标进行钳制的强度 |
 | `ClampSmoothing` | `2` | 钳制曲线的平滑次数 |
 

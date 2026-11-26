@@ -1,6 +1,7 @@
 #include "AnimNode_AimIK.h"
 
 #include "AimIKBoneHierarchy.h"
+#include "AimIKMinTargetDistance.h"
 #include "AimIKSolver.h"
 #include "AimIKDebug.h"
 #include "AnimationRuntime.h"
@@ -338,16 +339,13 @@ void FAnimNode_AimIK::SolveAimIK(
     {
         return;
     }
-    if (bEnableMinTargetDistanceGuard && MinTargetDistance > UE_SMALL_NUMBER)
+    if (bEnableMinTargetDistanceGuard)
     {
-        const double RawDistance = TargetDelta.Size();
-        if (RawDistance < MinTargetDistance)
-        {
-            // 近处目标连续收敛到输入前向 求解点保持安全距离且不清空追随历史
-            const FVector RawDirection = RawDistance > UE_SMALL_NUMBER ? TargetDelta / RawDistance : ReferenceFrameCS.Forward;
-            const double Proximity = FMath::SmoothStep(0.0, static_cast<double>(MinTargetDistance), RawDistance);
-            TargetDelta = ReferenceFrameCS.FromAngles(ReferenceFrameCS.ToAngles(RawDirection) * Proximity) * MinTargetDistance;
-        }
+        // 过近只沿原方向外推到最小距离 不改变瞄准意图 零距离才退回参考前向
+        TargetDelta = FAimIKMinTargetDistance::Apply(
+            TargetDelta,
+            ReferenceFrameCS.Forward,
+            MinTargetDistance);
     }
     const double TargetDistance = TargetDelta.Size();
     if (!ensureMsgf(FMath::IsFinite(AimFollowSpeed) && AimFollowSpeed > 0.0f
