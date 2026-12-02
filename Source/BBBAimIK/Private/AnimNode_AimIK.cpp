@@ -6,7 +6,15 @@
 #include "AimIKDebug.h"
 #include "AnimationRuntime.h"
 #include "Animation/AnimInstanceProxy.h"
+#include "HAL/IConsoleManager.h"
 #include "ReferenceSkeleton.h"
+
+namespace
+{
+    TAutoConsoleVariable<int32> TracePoseJumps(
+        TEXT("bbb.AimIK.TracePoseJumps"), 0,
+        TEXT("Log per-bone input pose jumps for Aim IK nodes with debug logging enabled."));
+}
 
 void FAnimNode_AimIK::InitializeBoneReferences(const FBoneContainer& RequiredBones)
 {
@@ -444,7 +452,7 @@ void FAnimNode_AimIK::UpdateInputPoseDiagnostics(
     const FVector& AimForwardCS,
     const FVector& AimPositionCS)
 {
-    if (!bEnableDebugLogging)
+    if (!bEnableDebugLogging || TracePoseJumps.GetValueOnAnyThread() == 0)
     {
         bHasPreviousInputPose = false;
         return;
@@ -460,7 +468,7 @@ void FAnimNode_AimIK::UpdateInputPoseDiagnostics(
     const bool bInputPoseJumped = bHasPreviousInputPose
         && (PositionDelta > 30.0f * DiagnosticFrameScale
             || RotationDelta > 45.0f * DiagnosticFrameScale);
-    if (bEnableDebugLogging && bInputPoseJumped)
+    if (bInputPoseJumped)
     {
         // 输入姿态发生跳变 输出目标角度与前后姿态供排查抖动来源
         const FVector TargetDirectionCS = (AimTarget - AimPositionCS).GetSafeNormal();
